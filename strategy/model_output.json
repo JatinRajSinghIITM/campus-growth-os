@@ -1,0 +1,214 @@
+{
+ "historical": {
+  "registrations": 2800,
+  "attendees": 2050,
+  "spend": 274000,
+  "cpa": 134,
+  "reg_to_att": 0.688,
+  "people": 3625
+ },
+ "base": {
+  "plan": "base",
+  "channels": [
+   {
+    "channel": "College Partnerships",
+    "scale": 2.34,
+    "attendees": 900,
+    "registrations": 1081,
+    "reg_to_att": 0.832,
+    "cpa": 108,
+    "spend": 97500.0,
+    "people": 1202
+   },
+   {
+    "channel": "Student Referrals",
+    "scale": 2.25,
+    "attendees": 620,
+    "registrations": 813,
+    "reg_to_att": 0.763,
+    "cpa": 92,
+    "spend": 56900.0,
+    "people": 952
+   },
+   {
+    "channel": "Campus Ambassadors",
+    "scale": 1.95,
+    "attendees": 760,
+    "registrations": 1041,
+    "reg_to_att": 0.73,
+    "cpa": 136,
+    "spend": 103400.0,
+    "people": 1201
+   },
+   {
+    "channel": "Organic Search",
+    "scale": 1.54,
+    "attendees": 300,
+    "registrations": 392,
+    "reg_to_att": 0.766,
+    "cpa": 83,
+    "spend": 25000.0,
+    "people": 455
+   },
+   {
+    "channel": "Community Groups",
+    "scale": 1.52,
+    "attendees": 250,
+    "registrations": 308,
+    "reg_to_att": 0.811,
+    "cpa": 112,
+    "spend": 28000.0,
+    "people": 385
+   },
+   {
+    "channel": "Paid Social",
+    "scale": 0.53,
+    "attendees": 180,
+    "registrations": 360,
+    "reg_to_att": 0.5,
+    "cpa": 232,
+    "spend": 41800.0,
+    "people": 508
+   },
+   {
+    "channel": "Creator Partners",
+    "scale": 0.51,
+    "attendees": 90,
+    "registrations": 180,
+    "reg_to_att": 0.5,
+    "cpa": 270,
+    "spend": 24300.0,
+    "people": 252
+   }
+  ],
+  "totals": {
+   "identified_people": 4955,
+   "registrations": 4175,
+   "confirmed": 3758,
+   "channel_attendees": 3100,
+   "recovered_no_shows": 197,
+   "walk_ins": 200,
+   "verified_attendees": 3497,
+   "reg_to_attend_blended": 0.79,
+   "media_spend": 377000.0,
+   "programs": {
+    "group_pass_subsidy": 43200,
+    "referral_rewards": 24800,
+    "show_up_engine": 22500.0,
+    "on_site_walk_in_activation": 20000
+   },
+   "reserve": 49000.0,
+   "total_budget": 537000.0,
+   "cost_per_attendee": 153,
+   "cost_per_registration": 129
+  },
+  "capacity": {
+   "day1_unique": 2439,
+   "day2_unique": 2294,
+   "peak_hour_first_arrivals": 428,
+   "both_days": 1237
+  }
+ },
+ "stretch": {
+  "plan": "stretch",
+  "channels": [
+   {
+    "channel": "College Partnerships",
+    "scale": 3.51,
+    "attendees": 1350,
+    "registrations": 1633,
+    "reg_to_att": 0.827,
+    "cpa": 125,
+    "spend": 168600.0,
+    "people": 1815
+   },
+   {
+    "channel": "Student Referrals",
+    "scale": 3.45,
+    "attendees": 950,
+    "registrations": 1255,
+    "reg_to_att": 0.757,
+    "cpa": 107,
+    "spend": 101300.0,
+    "people": 1470
+   },
+   {
+    "channel": "Campus Ambassadors",
+    "scale": 2.69,
+    "attendees": 1050,
+    "registrations": 1450,
+    "reg_to_att": 0.724,
+    "cpa": 152,
+    "spend": 159900.0,
+    "people": 1673
+   },
+   {
+    "channel": "Organic Search",
+    "scale": 2.15,
+    "attendees": 420,
+    "registrations": 554,
+    "reg_to_att": 0.758,
+    "cpa": 94,
+    "spend": 39400.0,
+    "people": 643
+   },
+   {
+    "channel": "Community Groups",
+    "scale": 2.12,
+    "attendees": 350,
+    "registrations": 436,
+    "reg_to_att": 0.803,
+    "cpa": 126,
+    "spend": 44200.0,
+    "people": 545
+   },
+   {
+    "channel": "Paid Social",
+    "scale": 0.76,
+    "attendees": 260,
+    "registrations": 520,
+    "reg_to_att": 0.5,
+    "cpa": 232,
+    "spend": 60400.0,
+    "people": 734
+   },
+   {
+    "channel": "Creator Partners",
+    "scale": 0.69,
+    "attendees": 120,
+    "registrations": 240,
+    "reg_to_att": 0.5,
+    "cpa": 270,
+    "spend": 32400.0,
+    "people": 336
+   }
+  ],
+  "totals": {
+   "identified_people": 7215,
+   "registrations": 6088,
+   "confirmed": 5479,
+   "channel_attendees": 4500,
+   "recovered_no_shows": 392,
+   "walk_ins": 320,
+   "verified_attendees": 5212,
+   "reg_to_attend_blended": 0.804,
+   "media_spend": 606000.0,
+   "programs": {
+    "group_pass_subsidy": 65300,
+    "referral_rewards": 38000,
+    "show_up_engine": 26000.0,
+    "on_site_walk_in_activation": 30000
+   },
+   "reserve": 77000.0,
+   "total_budget": 843000.0,
+   "cost_per_attendee": 162,
+   "cost_per_registration": 138
+  },
+  "capacity": {
+   "day1_unique": 3636,
+   "day2_unique": 3420,
+   "peak_hour_first_arrivals": 638,
+   "both_days": 1843
+  }
+ }
+}

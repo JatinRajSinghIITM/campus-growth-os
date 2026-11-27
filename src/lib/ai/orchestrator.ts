@@ -1,0 +1,95 @@
+/**
+ * AI Growth Analyst orchestration:
+ *   user question -> model -> (tool calls -> engine/services -> tool results)* -> grounded answer
+ * Pending proposals created by tools are returned to the UI as approval cards.
+ */
+import { TOOL_DECLARATIONS, executeTool, type ToolContext } from "./tools";
+
+export interface Part { text?: string; functionCall?: { name: string; args?: Record<string, unknown> }; functionResponse?: { name: string; response: unknown }; thoughtSignature?: string; thought?: boolean }
+export interface Content { role: "user" | "model"; parts: Part[] }
+export interface GenerateRequest { systemInstruction: string; contents: Content[]; tools: typeof TOOL_DECLARATIONS }
+export interface ModelProvider { name: string; generate(req: GenerateRequest): Promise<Content> }
+
+export class AIConfigError extends Error { status = 503; }
+
+export function geminiProvider(): ModelProvider {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new AIConfigError("AI analyst is not configured: set GEMINI_API_KEY on the server (see README). Dashboard and campaign tools still work.");
+  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  return {
+    name: `gemini:${model}`,
+    async generate(req) {
+      const base = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
+      const res = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: req.systemInstruction }] },
+          contents: req.contents,
+          tools: [{ functionDeclarations: req.tools }],
+          toolConfig: { functionCallingConfig: { mode: "AUTO" } },
+          generationConfig: { temperature: 0.2 },
+        }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(`Gemini API error ${res.status}: ${body?.error?.message ?? res.statusText}`);
+      const cand = body?.candidates?.[0];
+      if (!cand?.content?.parts) {
+        const reason = cand?.finishReason ?? body?.promptFeedback?.blockReason ?? "no content";
+        return { role: "model", parts: [{ text: `I could not produce an answer (model returned: ${reason}). Please rephrase.` }] };
+      }
+      return { role: "model", parts: cand.content.parts as Part[] };
+    },
+  };
+}
+
+export function systemPrompt(ctx: ToolContext, today: string) {
+  return `You are the AI Growth Analyst inside "Campus Growth OS", the internal growth command center for CampusFest (attendee growth).
+You work with the festival team like a senior growth product analyst. You answer ONLY from the application's current data, retrieved through tools.
+
+CONTEXT
+- The user is currently viewing the snapshot as_of=${ctx.defaultAsOf} (end of day, Asia/Kolkata)${ctx.uiFilters && Object.values(ctx.uiFilters).some(Boolean) ? ` with dashboard filters ${JSON.stringify(ctx.uiFilters)}` : ""}. Use this as_of unless the user asks about another date.
+- Historical data: CampusFest 2025, festival 12–13 Apr 2025, data 15 Jan–20 Apr 2025. Operational records (budgets, targets, tasks, user/simulated entries) may have been edited by the team — always re-fetch; never reuse numbers from earlier in the chat after the user says something changed.
+- Real-world date today: ${today}. Task due dates you propose must be on or after today (the team is acting now, using CampusFest 2025 as the benchmark). The planned next edition is in Bengaluru; its plan figures are not in the app data.
+
+HARD RULES
+1. Every number you state must come from a tool result in THIS turn. Never estimate, recall or invent figures. If you have not fetched it, fetch it.
+2. Name the metric and its denominator when giving rates (e.g. "show rate 58.6% = 340 attendees ÷ 580 confirmed").
+3. Separate FACTS (tool data), CALCULATIONS (your arithmetic on tool data — show it), and ASSUMPTIONS/HYPOTHESES (label them). Correlation is not causation: say when evidence is only associational.
+4. If a question needs data that may not exist (demographics, colleges, revenue, reasons, creatives, venue, etc.), call get_data_dictionary and say clearly what is unavailable. Do not guess. Offer the closest answer the data does support.
+5. Anonymous impressions/clicks/sessions/starts are platform events, not people. Never call them people or unique users.
+6. Attendance means verified unique external attendees (admitted + verified, distinct person, external only).
+7. Actions: you may only PROPOSE via propose_task or propose_campaign_update. Proposals are NOT applied until the user clicks Approve on the card. Never say a task was created or a budget changed; say "I've prepared a proposal — approve it on the card to apply it." Use real owner ids (list_campaigns / list_team_members) and a concrete due date. Only propose when the user asks for action or agrees to your suggestion, or when you recommend an action — then propose at most one or two.
+8. For recommendations include: supporting metrics, reasoning, expected impact (with stated assumptions, e.g. via estimate_budget_shift), risks, and a suggested next action.
+9. Resolve follow-ups ("it", "that campaign") from the conversation.
+10. Use ₹ with Indian digit grouping (₹2,74,000). Be concise: short paragraphs or bullets, a small markdown table only when comparing several campaigns. No filler.`;
+}
+
+export interface ChatTurn { role: "user" | "assistant"; content: string }
+export interface AnalystResult { answer: string; toolCalls: { name: string; args: unknown; ok: boolean; error?: string }[]; proposals: unknown[]; model: string }
+
+export async function runAnalyst(turns: ChatTurn[], ctx: ToolContext, provider: ModelProvider, maxSteps = 8): Promise<AnalystResult> {
+  const contents: Content[] = turns.slice(-16).map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.content }] }));
+  const sys = systemPrompt(ctx, new Date().toISOString().slice(0, 10));
+  const toolCalls: AnalystResult["toolCalls"] = [];
+  const proposals: unknown[] = [];
+  for (let step = 0; step < maxSteps; step++) {
+    const reply = await provider.generate({ systemInstruction: sys, contents, tools: TOOL_DECLARATIONS });
+    contents.push(reply); // keep parts verbatim (incl. thought signatures)
+    const calls = reply.parts.filter((p) => p.functionCall);
+    if (!calls.length) {
+      const text = reply.parts.filter((p) => p.text && !p.thought).map((p) => p.text).join("").trim();
+      return { answer: text || "I don't have an answer for that.", toolCalls, proposals, model: provider.name };
+    }
+    const responses: Part[] = [];
+    for (const c of calls) {
+      const { name, args = {} } = c.functionCall!;
+      const res = await executeTool(name, args, ctx);
+      toolCalls.push({ name, args, ok: res.ok, error: res.ok ? undefined : res.error });
+      if (res.ok && (name === "propose_task" || name === "propose_campaign_update")) proposals.push(res.data);
+      responses.push({ functionResponse: { name, response: res.ok ? { result: res.data } : { error: res.error } } });
+    }
+    contents.push({ role: "user", parts: responses });
+  }
+  return { answer: "I ran out of analysis steps before finishing. Please narrow the question.", toolCalls, proposals, model: provider.name };
+}

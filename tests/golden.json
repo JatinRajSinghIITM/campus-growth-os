@@ -1,0 +1,457 @@
+{
+ "2025-02-15": {
+  "identifiedPeople": 1055,
+  "registrations": 587,
+  "confirmed": 426,
+  "cancelled": 30,
+  "waitlisted": 16,
+  "interested": 115,
+  "verifiedAttendees": 0,
+  "spend": 73475,
+  "impressions": 195938,
+  "clicks": 6352,
+  "sessions": 4875,
+  "registrationStarts": 1146,
+  "campaigns": {
+   "C01": {
+    "spend": 17200,
+    "registrations": 144,
+    "confirmed": 118,
+    "attendees": 0,
+    "people": 228
+   },
+   "C02": {
+    "spend": 24000,
+    "registrations": 241,
+    "confirmed": 171,
+    "attendees": 0,
+    "people": 440
+   },
+   "C03": {
+    "spend": 15250,
+    "registrations": 35,
+    "confirmed": 19,
+    "attendees": 0,
+    "people": 87
+   },
+   "C04": {
+    "spend": 7875,
+    "registrations": 60,
+    "confirmed": 43,
+    "attendees": 0,
+    "people": 96
+   },
+   "C05": {
+    "spend": 1950,
+    "registrations": 10,
+    "confirmed": 3,
+    "attendees": 0,
+    "people": 37
+   },
+   "C06": {
+    "spend": 5600,
+    "registrations": 92,
+    "confirmed": 72,
+    "attendees": 0,
+    "people": 131
+   },
+   "C07": {
+    "spend": 1600,
+    "registrations": 5,
+    "confirmed": 0,
+    "attendees": 0,
+    "people": 36
+   }
+  }
+ },
+ "2025-03-14": {
+  "identifiedPeople": 2329,
+  "registrations": 1506,
+  "confirmed": 1255,
+  "cancelled": 106,
+  "waitlisted": 48,
+  "interested": 97,
+  "verifiedAttendees": 0,
+  "spend": 189575,
+  "impressions": 598752,
+  "clicks": 18852,
+  "sessions": 14475,
+  "registrationStarts": 3159,
+  "campaigns": {
+   "C01": {
+    "spend": 30100,
+    "registrations": 312,
+    "confirmed": 271,
+    "attendees": 0,
+    "people": 426
+   },
+   "C02": {
+    "spend": 67200,
+    "registrations": 541,
+    "confirmed": 447,
+    "attendees": 0,
+    "people": 785
+   },
+   "C03": {
+    "spend": 42700,
+    "registrations": 174,
+    "confirmed": 133,
+    "attendees": 0,
+    "people": 298
+   },
+   "C04": {
+    "spend": 17325,
+    "registrations": 127,
+    "confirmed": 96,
+    "attendees": 0,
+    "people": 247
+   },
+   "C05": {
+    "spend": 13650,
+    "registrations": 94,
+    "confirmed": 84,
+    "attendees": 0,
+    "people": 207
+   },
+   "C06": {
+    "spend": 9800,
+    "registrations": 166,
+    "confirmed": 145,
+    "attendees": 0,
+    "people": 215
+   },
+   "C07": {
+    "spend": 8800,
+    "registrations": 92,
+    "confirmed": 79,
+    "attendees": 0,
+    "people": 151
+   }
+  }
+ },
+ "2025-03-15": {
+  "identifiedPeople": 2393,
+  "registrations": 1562,
+  "confirmed": 1279,
+  "cancelled": 107,
+  "waitlisted": 48,
+  "interested": 128,
+  "verifiedAttendees": 0,
+  "spend": 189575,
+  "impressions": 614245,
+  "clicks": 19319,
+  "sessions": 14837,
+  "registrationStarts": 3239,
+  "campaigns": {
+   "C01": {
+    "spend": 30100,
+    "registrations": 318,
+    "confirmed": 277,
+    "attendees": 0,
+    "people": 434
+   },
+   "C02": {
+    "spend": 67200,
+    "registrations": 553,
+    "confirmed": 451,
+    "attendees": 0,
+    "people": 798
+   },
+   "C03": {
+    "spend": 42700,
+    "registrations": 180,
+    "confirmed": 136,
+    "attendees": 0,
+    "people": 310
+   },
+   "C04": {
+    "spend": 17325,
+    "registrations": 141,
+    "confirmed": 101,
+    "attendees": 0,
+    "people": 260
+   },
+   "C05": {
+    "spend": 13650,
+    "registrations": 106,
+    "confirmed": 85,
+    "attendees": 0,
+    "people": 214
+   },
+   "C06": {
+    "spend": 9800,
+    "registrations": 169,
+    "confirmed": 147,
+    "attendees": 0,
+    "people": 217
+   },
+   "C07": {
+    "spend": 8800,
+    "registrations": 95,
+    "confirmed": 82,
+    "attendees": 0,
+    "people": 160
+   }
+  }
+ },
+ "2025-04-11": {
+  "identifiedPeople": 3500,
+  "registrations": 2800,
+  "confirmed": 2500,
+  "cancelled": 183,
+  "waitlisted": 88,
+  "interested": 29,
+  "verifiedAttendees": 0,
+  "spend": 276500,
+  "impressions": 1029015,
+  "clicks": 32070,
+  "sessions": 24645,
+  "registrationStarts": 5548,
+  "campaigns": {
+   "C01": {
+    "spend": 42000,
+    "registrations": 520,
+    "confirmed": 480,
+    "attendees": 0,
+    "people": 600
+   },
+   "C02": {
+    "spend": 93000,
+    "registrations": 680,
+    "confirmed": 580,
+    "attendees": 0,
+    "people": 960
+   },
+   "C03": {
+    "spend": 61000,
+    "registrations": 350,
+    "confirmed": 290,
+    "attendees": 0,
+    "people": 490
+   },
+   "C04": {
+    "spend": 31000,
+    "registrations": 450,
+    "confirmed": 420,
+    "attendees": 0,
+    "people": 500
+   },
+   "C05": {
+    "spend": 19500,
+    "registrations": 350,
+    "confirmed": 320,
+    "attendees": 0,
+    "people": 410
+   },
+   "C06": {
+    "spend": 14000,
+    "registrations": 250,
+    "confirmed": 225,
+    "attendees": 0,
+    "people": 290
+   },
+   "C07": {
+    "spend": 16000,
+    "registrations": 200,
+    "confirmed": 185,
+    "attendees": 0,
+    "people": 250
+   }
+  }
+ },
+ "2025-04-12": {
+  "identifiedPeople": 3580,
+  "registrations": 2800,
+  "confirmed": 2500,
+  "cancelled": 183,
+  "waitlisted": 88,
+  "interested": 29,
+  "verifiedAttendees": 1430,
+  "spend": 276500,
+  "impressions": 1029015,
+  "clicks": 32070,
+  "sessions": 24645,
+  "registrationStarts": 5548,
+  "campaigns": {
+   "C01": {
+    "spend": 42000,
+    "registrations": 520,
+    "confirmed": 480,
+    "attendees": 267,
+    "people": 600
+   },
+   "C02": {
+    "spend": 93000,
+    "registrations": 680,
+    "confirmed": 580,
+    "attendees": 240,
+    "people": 960
+   },
+   "C03": {
+    "spend": 61000,
+    "registrations": 350,
+    "confirmed": 290,
+    "attendees": 129,
+    "people": 490
+   },
+   "C04": {
+    "spend": 31000,
+    "registrations": 450,
+    "confirmed": 420,
+    "attendees": 266,
+    "people": 500
+   },
+   "C05": {
+    "spend": 19500,
+    "registrations": 350,
+    "confirmed": 320,
+    "attendees": 197,
+    "people": 410
+   },
+   "C06": {
+    "spend": 14000,
+    "registrations": 250,
+    "confirmed": 225,
+    "attendees": 136,
+    "people": 290
+   },
+   "C07": {
+    "spend": 16000,
+    "registrations": 200,
+    "confirmed": 185,
+    "attendees": 115,
+    "people": 250
+   }
+  }
+ },
+ "2025-04-13": {
+  "identifiedPeople": 3625,
+  "registrations": 2800,
+  "confirmed": 2500,
+  "cancelled": 183,
+  "waitlisted": 88,
+  "interested": 29,
+  "verifiedAttendees": 2050,
+  "spend": 276500,
+  "impressions": 1029015,
+  "clicks": 32070,
+  "sessions": 24645,
+  "registrationStarts": 5548,
+  "campaigns": {
+   "C01": {
+    "spend": 42000,
+    "registrations": 520,
+    "confirmed": 480,
+    "attendees": 390,
+    "people": 600
+   },
+   "C02": {
+    "spend": 93000,
+    "registrations": 680,
+    "confirmed": 580,
+    "attendees": 340,
+    "people": 960
+   },
+   "C03": {
+    "spend": 61000,
+    "registrations": 350,
+    "confirmed": 290,
+    "attendees": 175,
+    "people": 490
+   },
+   "C04": {
+    "spend": 31000,
+    "registrations": 450,
+    "confirmed": 420,
+    "attendees": 385,
+    "people": 500
+   },
+   "C05": {
+    "spend": 19500,
+    "registrations": 350,
+    "confirmed": 320,
+    "attendees": 275,
+    "people": 410
+   },
+   "C06": {
+    "spend": 14000,
+    "registrations": 250,
+    "confirmed": 225,
+    "attendees": 195,
+    "people": 290
+   },
+   "C07": {
+    "spend": 16000,
+    "registrations": 200,
+    "confirmed": 185,
+    "attendees": 165,
+    "people": 250
+   }
+  }
+ },
+ "2025-04-20": {
+  "identifiedPeople": 3625,
+  "registrations": 2800,
+  "confirmed": 2500,
+  "cancelled": 183,
+  "waitlisted": 88,
+  "interested": 29,
+  "verifiedAttendees": 2050,
+  "spend": 274000,
+  "impressions": 1029015,
+  "clicks": 32070,
+  "sessions": 24645,
+  "registrationStarts": 5548,
+  "campaigns": {
+   "C01": {
+    "spend": 42000,
+    "registrations": 520,
+    "confirmed": 480,
+    "attendees": 390,
+    "people": 600
+   },
+   "C02": {
+    "spend": 93000,
+    "registrations": 680,
+    "confirmed": 580,
+    "attendees": 340,
+    "people": 960
+   },
+   "C03": {
+    "spend": 59000,
+    "registrations": 350,
+    "confirmed": 290,
+    "attendees": 175,
+    "people": 490
+   },
+   "C04": {
+    "spend": 31000,
+    "registrations": 450,
+    "confirmed": 420,
+    "attendees": 385,
+    "people": 500
+   },
+   "C05": {
+    "spend": 19000,
+    "registrations": 350,
+    "confirmed": 320,
+    "attendees": 275,
+    "people": 410
+   },
+   "C06": {
+    "spend": 14000,
+    "registrations": 250,
+    "confirmed": 225,
+    "attendees": 195,
+    "people": 290
+   },
+   "C07": {
+    "spend": 16000,
+    "registrations": 200,
+    "confirmed": 185,
+    "attendees": 165,
+    "people": 250
+   }
+  }
+ }
+}
