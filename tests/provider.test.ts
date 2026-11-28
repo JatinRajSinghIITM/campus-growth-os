@@ -6,6 +6,7 @@ let server: http.Server; const calls: string[] = [];
 beforeAll(async () => {
   server = http.createServer((req, res) => {
     calls.push(req.url!);
+    if (req.url!.includes("slow-model")) return; // never responds
     const busy = req.url!.includes("busy-model");
     const retired = req.url!.includes("old-model");
     res.writeHead(busy ? 503 : retired ? 404 : 200, { "content-type": "application/json" });
@@ -22,9 +23,17 @@ describe("gemini provider resilience", () => {
     const p = geminiProvider();
     const out = await p.generate({ systemInstruction: "s", contents: [{ role: "user", parts: [{ text: "hi" }] }], tools: [] });
     expect(out.parts[0].text).toBe("ok");
-    expect(calls.filter((c) => c.includes("busy-model")).length).toBe(3);
+    expect(calls.filter((c) => c.includes("busy-model")).length).toBe(2);
     expect(calls.filter((c) => c.includes("old-model")).length).toBe(1);
     expect(p.name).toBe("gemini:good-model");
+  });
+  it("times out a hanging model and falls back within budget", async () => {
+    Object.assign(process.env, { GEMINI_MODEL: "slow-model", GEMINI_FALLBACK_MODELS: "good-model", GEMINI_TIMEOUT_MS: "300" });
+    const t0 = Date.now();
+    const out = await geminiProvider().generate({ systemInstruction: "s", contents: [], tools: [] });
+    expect(out.parts[0].text).toBe("ok");
+    expect(Date.now() - t0).toBeLessThan(3000);
+    delete process.env.GEMINI_TIMEOUT_MS;
   });
   it("gives a clear error when every model fails", async () => {
     process.env.GEMINI_MODEL = "busy-model"; process.env.GEMINI_FALLBACK_MODELS = "old-model";

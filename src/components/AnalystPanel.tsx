@@ -42,7 +42,8 @@ export function AnalystPanel() {
       });
       setMsgs([...next, { role: "assistant", content: res.answer, toolCalls: res.toolCalls, proposals: res.proposals, asOf: view.asOf }]);
     } catch (e) {
-      setMsgs([...next, { role: "assistant", content: (e as Error).message, error: true }]);
+      const msg = (e as Error).message;
+      setMsgs([...next, { role: "assistant", content: /\(50[234]\)/.test(msg) ? "The AI service took too long to respond (it may be busy). Please try again in a moment — the dashboard and campaign tools are unaffected." : msg, error: true }]);
     } finally { setBusy(false); }
   }
 

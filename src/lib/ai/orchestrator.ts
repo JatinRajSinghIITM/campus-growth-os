@@ -28,8 +28,12 @@ export function geminiProvider(): ModelProvider {
   const fallbacks = (process.env.GEMINI_FALLBACK_MODELS ?? "gemini-flash-latest,gemini-flash-lite-latest").split(",").map((m) => m.trim()).filter(Boolean);
   const models = [primary, ...fallbacks.filter((m) => m !== primary)];
   const base = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
-  const retryDelayMs = Number(process.env.GEMINI_RETRY_DELAY_MS ?? 1200);
+  const retryDelayMs = Number(process.env.GEMINI_RETRY_DELAY_MS ?? 800);
+  const callTimeoutMs = Number(process.env.GEMINI_TIMEOUT_MS ?? 20000);
+  const deadline = Date.now() + Number(process.env.GEMINI_TOTAL_BUDGET_MS ?? 50000); // stay under the 60s serverless limit
   let sticky: string | null = null;
+  const thinking = (model: string) =>
+    /^gemini-3/.test(model) ? { thinkingConfig: { thinkingLevel: "low" } } : /^gemini-2\.5-flash/.test(model) ? { thinkingConfig: { thinkingBudget: 512 } } : {};
   const provider: ModelProvider = {
     name: `gemini:${primary}`,
     async generate(req) {
@@ -37,17 +41,30 @@ export function geminiProvider(): ModelProvider {
       let lastError = "";
       for (const model of order) {
         for (let attempt = 0; attempt < 3; attempt++) {
-          const res = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          const remaining = deadline - Date.now();
+          if (remaining < 3000) { lastError = "Time budget exhausted"; break; }
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), Math.min(callTimeoutMs, remaining - 1000));
+          let res: Response;
+          try {
+            res = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
             method: "POST",
+            signal: ctrl.signal,
             headers: { "Content-Type": "application/json", "x-goog-api-key": key },
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: req.systemInstruction }] },
               contents: req.contents,
               tools: [{ functionDeclarations: req.tools }],
               toolConfig: { functionCallingConfig: { mode: "AUTO" } },
-              generationConfig: { temperature: 0.2 },
+              generationConfig: { temperature: 0.2, ...thinking(model) },
             }),
-          });
+            });
+          } catch (e) {
+            clearTimeout(timer);
+            lastError = (e as Error).name === "AbortError" ? `Gemini (${model}) did not respond in time` : `Network error calling Gemini (${model}): ${(e as Error).message}`;
+            break; // slow/hanging model -> try the next model rather than waiting again
+          }
+          clearTimeout(timer);
           const body = await res.json().catch(() => ({}));
           if (res.ok) {
             sticky = model;
@@ -60,10 +77,11 @@ export function geminiProvider(): ModelProvider {
             return { role: "model", parts: cand.content.parts as Part[] };
           }
           lastError = `Gemini API error ${res.status} (${model}): ${body?.error?.message ?? res.statusText}`;
-          if (RETRYABLE.has(res.status) && attempt < 2) { await sleep(retryDelayMs * (attempt + 1)); continue; }
+          if (RETRYABLE.has(res.status) && attempt < 1 && deadline - Date.now() > 10000) { await sleep(retryDelayMs); continue; }
           break; // non-retryable (e.g. 404 retired model) or retries exhausted -> next model
         }
         if (sticky) break; // never switch models mid-conversation once one has answered
+        if (deadline - Date.now() < 3000) break;
       }
       throw new Error(`${lastError}. The AI service is busy or unavailable — please try again in a minute. Dashboard and campaign tools are unaffected.`);
     },
@@ -96,7 +114,7 @@ HARD RULES
 export interface ChatTurn { role: "user" | "assistant"; content: string }
 export interface AnalystResult { answer: string; toolCalls: { name: string; args: unknown; ok: boolean; error?: string }[]; proposals: unknown[]; model: string }
 
-export async function runAnalyst(turns: ChatTurn[], ctx: ToolContext, provider: ModelProvider, maxSteps = 8): Promise<AnalystResult> {
+export async function runAnalyst(turns: ChatTurn[], ctx: ToolContext, provider: ModelProvider, maxSteps = 6): Promise<AnalystResult> {
   const contents: Content[] = turns.slice(-16).map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.content }] }));
   const sys = systemPrompt(ctx, new Date().toISOString().slice(0, 10));
   const toolCalls: AnalystResult["toolCalls"] = [];
