@@ -12,35 +12,63 @@ export interface ModelProvider { name: string; generate(req: GenerateRequest): P
 
 export class AIConfigError extends Error { status = 503; }
 
+const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Gemini REST provider with resilience:
+ * - retries transient errors (429/5xx) with backoff,
+ * - then falls back through GEMINI_FALLBACK_MODELS (comma-separated) if the primary model is overloaded or retired.
+ * Once a model succeeds within a request it is kept for the rest of that request (thought signatures stay consistent).
+ */
 export function geminiProvider(): ModelProvider {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AIConfigError("AI analyst is not configured: set GEMINI_API_KEY on the server (see README). Dashboard and campaign tools still work.");
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-  return {
-    name: `gemini:${model}`,
+  const primary = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const fallbacks = (process.env.GEMINI_FALLBACK_MODELS ?? "gemini-flash-latest,gemini-flash-lite-latest").split(",").map((m) => m.trim()).filter(Boolean);
+  const models = [primary, ...fallbacks.filter((m) => m !== primary)];
+  const base = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
+  const retryDelayMs = Number(process.env.GEMINI_RETRY_DELAY_MS ?? 1200);
+  let sticky: string | null = null;
+  const provider: ModelProvider = {
+    name: `gemini:${primary}`,
     async generate(req) {
-      const base = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
-      const res = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: req.systemInstruction }] },
-          contents: req.contents,
-          tools: [{ functionDeclarations: req.tools }],
-          toolConfig: { functionCallingConfig: { mode: "AUTO" } },
-          generationConfig: { temperature: 0.2 },
-        }),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(`Gemini API error ${res.status}: ${body?.error?.message ?? res.statusText}`);
-      const cand = body?.candidates?.[0];
-      if (!cand?.content?.parts) {
-        const reason = cand?.finishReason ?? body?.promptFeedback?.blockReason ?? "no content";
-        return { role: "model", parts: [{ text: `I could not produce an answer (model returned: ${reason}). Please rephrase.` }] };
+      const order = sticky ? [sticky] : models;
+      let lastError = "";
+      for (const model of order) {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const res = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: req.systemInstruction }] },
+              contents: req.contents,
+              tools: [{ functionDeclarations: req.tools }],
+              toolConfig: { functionCallingConfig: { mode: "AUTO" } },
+              generationConfig: { temperature: 0.2 },
+            }),
+          });
+          const body = await res.json().catch(() => ({}));
+          if (res.ok) {
+            sticky = model;
+            provider.name = `gemini:${model}`;
+            const cand = body?.candidates?.[0];
+            if (!cand?.content?.parts) {
+              const reason = cand?.finishReason ?? body?.promptFeedback?.blockReason ?? "no content";
+              return { role: "model", parts: [{ text: `I could not produce an answer (model returned: ${reason}). Please rephrase.` }] };
+            }
+            return { role: "model", parts: cand.content.parts as Part[] };
+          }
+          lastError = `Gemini API error ${res.status} (${model}): ${body?.error?.message ?? res.statusText}`;
+          if (RETRYABLE.has(res.status) && attempt < 2) { await sleep(retryDelayMs * (attempt + 1)); continue; }
+          break; // non-retryable (e.g. 404 retired model) or retries exhausted -> next model
+        }
+        if (sticky) break; // never switch models mid-conversation once one has answered
       }
-      return { role: "model", parts: cand.content.parts as Part[] };
+      throw new Error(`${lastError}. The AI service is busy or unavailable — please try again in a minute. Dashboard and campaign tools are unaffected.`);
     },
   };
+  return provider;
 }
 
 export function systemPrompt(ctx: ToolContext, today: string) {
