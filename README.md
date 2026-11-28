@@ -221,7 +221,8 @@ Create `.env.local` from `.env.example` and set `GEMINI_API_KEY` to enable the a
 |---|---|---|
 | `DATABASE_URL` (or `POSTGRES_URL`) | Production | Postgres connection string (Neon pooled URL works; `prepare:false` is set) |
 | `GEMINI_API_KEY` | For AI | Google AI Studio key; server-side only |
-| `GEMINI_MODEL` | No | Default `gemini-2.5-flash`; e.g. `gemini-3-flash-preview` |
+| `GEMINI_MODEL` | No | Primary model (deployed with `gemini-3.8-flash`; code default `gemini-2.5-flash`) |
+| `GEMINI_FALLBACK_MODELS` | No | Comma-separated fallbacks if the primary is overloaded or retired (default `gemini-flash-latest,gemini-flash-lite-latest`). Transient 429/5xx errors are retried 3× with backoff first. |
 | `PGLITE_DIR` | No | Local embedded DB folder (default `./.data/pglite`; `memory` for tests) |
 
 ## 19. Deployment instructions (Vercel + Neon, free tiers)
