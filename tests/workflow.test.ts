@@ -129,3 +129,22 @@ describe("seeding", () => {
     expect(Number(t.id)).toBeGreaterThan(5);
   });
 });
+
+describe("live snapshot in the analyst prompt", () => {
+  it("contains current campaign metrics and reflects edits immediately", async () => {
+    const { buildSnapshot } = await import("@/lib/ai/orchestrator");
+    const s1 = await buildSnapshot("2025-04-20");
+    expect(s1).toMatch(/C02 \| Paid Social \| T04\/Arjun Verma/);
+    expect(s1).toMatch(/verified unique external attendees 2050/);
+    await updateCampaign("C04", { budgetInr: 77777 });
+    const s2 = await buildSnapshot("2025-04-20");
+    expect(s2).toMatch(/C04 \| College Partnerships \| [^|]+\| [^|]+\| 77777/);
+  });
+  it("returns pending proposals even if the model times out afterwards", async () => {
+    let n = 0;
+    const provider: ModelProvider = { name: "flaky", async generate() { if (n++ === 0) return call("propose_task", { campaign_id: "C02", title: "Test budget shift", owner_id: "T04", due_date: "2026-12-05", rationale: "r" }); throw new Error("Time budget exhausted"); } };
+    const out = await runAnalyst([{ role: "user", content: "create a task" }], ctx, provider);
+    expect(out.proposals).toHaveLength(1);
+    expect(out.answer).toMatch(/Approve & save/);
+  });
+});

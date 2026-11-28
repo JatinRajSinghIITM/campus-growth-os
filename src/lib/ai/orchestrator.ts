@@ -4,6 +4,8 @@
  * Pending proposals created by tools are returned to the UI as approval cards.
  */
 import { TOOL_DECLARATIONS, executeTool, type ToolContext } from "./tools";
+import { getMetrics } from "@/lib/metrics";
+import { listTeam } from "@/lib/services/ops";
 
 export interface Part { text?: string; functionCall?: { name: string; args?: Record<string, unknown> }; functionResponse?: { name: string; response: unknown }; thoughtSignature?: string; thought?: boolean }
 export interface Content { role: "user" | "model"; parts: Part[] }
@@ -89,7 +91,7 @@ export function geminiProvider(): ModelProvider {
   return provider;
 }
 
-export function systemPrompt(ctx: ToolContext, today: string) {
+export function systemPrompt(ctx: ToolContext, today: string, snapshot = "") {
   return `You are the AI Growth Analyst inside "Campus Growth OS", the internal growth command center for CampusFest (attendee growth).
 You work with the festival team like a senior growth product analyst. You answer ONLY from the application's current data, retrieved through tools.
 
@@ -99,16 +101,16 @@ CONTEXT
 - Real-world date today: ${today}. Task due dates you propose must be on or after today (the team is acting now, using CampusFest 2025 as the benchmark). The planned next edition is in Bengaluru; its plan figures are not in the app data.
 
 HARD RULES
-1. Every number you state must come from a tool result in THIS turn. Never estimate, recall or invent figures. If you have not fetched it, fetch it.
+1. Every number you state must come from the LIVE SNAPSHOT below (recomputed from the database for this request) or from a tool result in THIS turn. Never estimate, recall from earlier messages, or invent figures. Use the snapshot directly when it answers the question; call tools only for detail it lacks (funnel stages, trends, attendance, engagement, other dates, filters). Keep tool calls to the minimum.
 2. Name the metric and its denominator when giving rates (e.g. "show rate 58.6% = 340 attendees ÷ 580 confirmed").
 3. Separate FACTS (tool data), CALCULATIONS (your arithmetic on tool data — show it), and ASSUMPTIONS/HYPOTHESES (label them). Correlation is not causation: say when evidence is only associational.
 4. If a question needs data that may not exist (demographics, colleges, revenue, reasons, creatives, venue, etc.), call get_data_dictionary and say clearly what is unavailable. Do not guess. Offer the closest answer the data does support.
 5. Anonymous impressions/clicks/sessions/starts are platform events, not people. Never call them people or unique users.
 6. Attendance means verified unique external attendees (admitted + verified, distinct person, external only).
-7. Actions: you may only PROPOSE via propose_task or propose_campaign_update. Proposals are NOT applied until the user clicks Approve on the card. Never say a task was created or a budget changed; say "I've prepared a proposal — approve it on the card to apply it." Use real owner ids (list_campaigns / list_team_members) and a concrete due date. Only propose when the user asks for action or agrees to your suggestion, or when you recommend an action — then propose at most one or two.
+7. Actions: you may only PROPOSE via propose_task or propose_campaign_update. Proposals are NOT applied until the user clicks Approve on the card. Never say a task was created or a budget changed; say "I've prepared a proposal — approve it on the card to apply it." Use real owner ids from the snapshot (the campaign's owner unless the user names someone) and a concrete due date. When the user asks you to create a task or change a campaign, call the propose tool IMMEDIATELY using snapshot data — no extra lookups. Only propose when the user asks for action or agrees to your suggestion, or when you recommend an action — then propose at most one or two.
 8. For recommendations include: supporting metrics, reasoning, expected impact (with stated assumptions, e.g. via estimate_budget_shift), risks, and a suggested next action.
-9. Resolve follow-ups ("it", "that campaign") from the conversation.
-10. Use ₹ with Indian digit grouping (₹2,74,000). Be concise: short paragraphs or bullets, a small markdown table only when comparing several campaigns. No filler.`;
+10. Resolve follow-ups ("it", "that campaign") from the conversation.
+11. Use ₹ with Indian digit grouping (₹2,74,000). Be concise: short paragraphs or bullets, a small markdown table only when comparing several campaigns. No filler.${snapshot ? `\n\nLIVE SNAPSHOT (as_of=${ctx.defaultAsOf}, all campaigns, computed from the database for this request)\n${snapshot}` : ""}`;
 }
 
 export interface ChatTurn { role: "user" | "assistant"; content: string }
@@ -116,11 +118,17 @@ export interface AnalystResult { answer: string; toolCalls: { name: string; args
 
 export async function runAnalyst(turns: ChatTurn[], ctx: ToolContext, provider: ModelProvider, maxSteps = 6): Promise<AnalystResult> {
   const contents: Content[] = turns.slice(-16).map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.content }] }));
-  const sys = systemPrompt(ctx, new Date().toISOString().slice(0, 10));
+  const sys = systemPrompt(ctx, new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10), await buildSnapshot(ctx.defaultAsOf).catch(() => ""));
   const toolCalls: AnalystResult["toolCalls"] = [];
   const proposals: unknown[] = [];
   for (let step = 0; step < maxSteps; step++) {
-    const reply = await provider.generate({ systemInstruction: sys, contents, tools: TOOL_DECLARATIONS });
+    let reply: Content;
+    try {
+      reply = await provider.generate({ systemInstruction: sys, contents, tools: TOOL_DECLARATIONS });
+    } catch (e) {
+      if (proposals.length) return { answer: "I've prepared the proposal below with the supporting metrics — review it and click **Approve & save** to apply it. (The AI service was slow to write a longer explanation.)", toolCalls, proposals, model: provider.name };
+      throw e;
+    }
     contents.push(reply); // keep parts verbatim (incl. thought signatures)
     const calls = reply.parts.filter((p) => p.functionCall);
     if (!calls.length) {
@@ -138,4 +146,23 @@ export async function runAnalyst(turns: ChatTurn[], ctx: ToolContext, provider: 
     contents.push({ role: "user", parts: responses });
   }
   return { answer: "I ran out of analysis steps before finishing. Please narrow the question.", toolCalls, proposals, model: provider.name };
+}
+
+/** Compact, freshly computed snapshot injected into the system prompt so most questions need no tool round-trips. */
+export async function buildSnapshot(asOf: string): Promise<string> {
+  const [m, team] = await Promise.all([getMetrics({ asOf }), listTeam()]);
+  const k = m.kpis;
+  const r = (x: number | null) => (x === null ? "n/a" : String(Math.round(x * 10) / 10));
+  const p = (x: number | null) => (x === null ? "n/a" : `${(x * 100).toFixed(1)}%`);
+  const lines = [
+    `Event phase: ${m.context.eventPhase}; festival ${m.context.eventStart}–${m.context.eventEnd}; active target: ${m.context.activeTarget?.label ?? "none"}.`,
+    `KPIs: identified external people ${k.identifiedPeople} (campaign-sourced ${k.campaignAttributedPeople}, walk-ins ${k.walkInPeople}); registrations ${k.registrations}; confirmed ${k.confirmed}; cancelled ${k.cancelled}; waitlisted ${k.waitlisted}; interested ${k.interested}; verified unique external attendees ${k.verifiedAttendees} (registered ${k.registeredAttendees}, walk-ins ${k.walkInAttendees}); attendance conversion ${p(k.attendanceConversion)} (registered attendees ÷ registrations); show rate ${p(k.showRate)} (registered attendees ÷ confirmed); confirmed no-shows ${k.confirmedNoShows ?? "n/a"}; cumulative net spend ₹${k.cumulativeSpend}; approved budget ₹${k.budget}; remaining ₹${k.remainingBudget}; allocated across campaigns ₹${k.allocatedAcrossCampaigns}; cost/registration ₹${r(k.costPerRegistration)}; cost/verified attendee ₹${r(k.costPerVerifiedAttendee)} blended.`,
+    m.targetPace ? `Target vs actual: people ${m.targetPace.identifiedPeople.actual}/${m.targetPace.identifiedPeople.goal}; registrations ${m.targetPace.registrations.actual}/${m.targetPace.registrations.goal}; visitors ${m.targetPace.visitors.actual}/${m.targetPace.visitors.goal}; budget ₹${m.targetPace.budget.spent}/₹${m.targetPace.budget.approved}.` : "No active target.",
+    m.funnel.weakestPersonLevelConversion ? `Weakest person-level step: ${m.funnel.weakestPersonLevelConversion.from} → ${m.funnel.weakestPersonLevelConversion.to} ${p(m.funnel.weakestPersonLevelConversion.conversion)} (${m.funnel.weakestPersonLevelConversion.peopleLost} lost). Largest absolute drop: ${m.funnel.largestPersonLevelDropOff?.from} → ${m.funnel.largestPersonLevelDropOff?.to} (${m.funnel.largestPersonLevelDropOff?.peopleLost} lost).` : "",
+    "Campaigns (id | name | owner id/name | status | budget ₹ | cumulative spend ₹ | people | regs | confirmed | cancelled | verified attendees | show rate | reg→attend | ₹/reg | ₹/verified attendee | spend share | attendee share | signal):",
+    ...m.campaigns.map((c) => `${c.campaignId} | ${c.name} | ${c.ownerId}/${c.ownerName} | ${c.status} | ${c.budget ?? "n/a"} | ${c.cumulativeSpend} | ${c.identifiedPeople} | ${c.registrations} | ${c.confirmed} | ${c.cancelled} | ${c.verifiedAttendees} | ${p(c.showRate)} | ${p(c.registrationToAttendance)} | ${r(c.costPerRegistration)} | ${r(c.costPerAttendee)} | ${p(c.spendShare)} | ${p(c.attendeeShare)} | ${c.signal}${c.nonHistorical.entries ? ` (incl. ${c.nonHistorical.entries} non-historical entries)` : ""}`),
+    `Team: ${team.map((t) => `${t.id} ${t.name}`).join("; ")}.`,
+    `Non-historical entries included: ${m.dataNotes.nonHistorical.entries}.`,
+  ];
+  return lines.filter(Boolean).join("\n");
 }
